@@ -137,6 +137,12 @@ html[lang="en"] .dfield .d-m{order:-1}
 .unit-in input{padding-right:52px}
 .unit-in span{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700;pointer-events:none}
 [data-u][hidden]{display:none}
+.who{margin:12px 0 0}
+.who .who-l{font-weight:700;margin:0 0 8px}
+.pp{border-left:3px solid var(--mango);padding:2px 0 2px 14px;margin-top:14px}
+.pp .pp-n{font-family:"Bricolage Grotesque";font-weight:700;font-size:17px;margin:0 0 8px}
+.pp .pp-f{margin-bottom:12px}
+.pp .pp-f > label,.pp .pp-f > legend{font-weight:700;display:block;margin-bottom:8px}
 details.more{margin:-6px 0 18px}
 details.more summary{cursor:pointer;color:var(--ink-2);font-weight:700;font-size:15.5px;padding:6px 0}
 
@@ -365,7 +371,7 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
     </fieldset>
 
     <h2 style="font-size:28px;margin:34px 0 8px">Salud</h2>
-    <p class="lead">Contesta por todo el grupo. Si dices que sí, cuéntame de quién y qué.</p>
+    <p class="lead">Contesta por todo el grupo. Si dices que sí, marca a quién le toca.</p>
     <div id="health"></div>
   </section>
 
@@ -502,19 +508,17 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
 
   const HEALTH = [
     {k:"medicos", q:"¿Hay médicos u hospitales que quieran conservar?", ask:"¿Cuáles? Nombre del médico o clínica y ciudad", ph:"Ej.: Dra. Pérez, AdventHealth Kissimmee"},
-    {k:"medicamentos", q:"¿Alguien toma medicinas de forma regular?", ask:"¿Quién, qué medicina y qué dosis?", ph:"Ej.: Mamá — metformina 500 mg"},
-    {k:"condiciones", q:"¿Alguien tiene una condición diagnosticada?", ask:"¿Quién y cuál?", ph:"Ej.: Yo — presión alta"},
-    {k:"tratamientos", q:"¿Hay tratamientos o cirugías previstas para 2027?", ask:"¿Quién y qué tratamiento?", ph:"Ej.: Mi hijo — cirugía de rodilla en marzo"}
+    {k:"medicamentos", q:"¿Alguien toma medicinas de forma regular?", pp:true},
+    {k:"condiciones", q:"¿Alguien tiene una condición diagnosticada?", pp:true},
+    {k:"tratamientos", q:"¿Hay tratamientos o cirugías previstas para 2027?", pp:true}
   ];
-  // Gravedad de la condición: mismos valores que usa Nami (grave / controlada)
-  const GRAV = `
-    <fieldset class="q" data-req style="margin:16px 0 0"><legend>¿Cómo está esa condición?<span class="hint">Si hay varias, piensa en la más seria.</span></legend>
-      <div class="chips stack">
-        <label class="chip"><input type="radio" name="salud.condiciones.gravedad" value="controlada"><span>Controlada: presión o prediabetes</span></label>
-        <label class="chip"><input type="radio" name="salud.condiciones.gravedad" value="grave"><span>Seria: diabetes (aunque esté controlada), cáncer, corazón o marcapasos, VIH</span></label>
-        <label class="chip"><input type="radio" name="salud.condiciones.gravedad" value="no_se"><span>No sé</span></label>
-      </div><div class="err-msg">Elige una opción.</div>
-    </fieldset>`;
+  // Salud por persona: en una familia, cada respuesta "Sí" dice a quién le toca (Nami recomienda por persona)
+  const PP = {
+    medicamentos: { ask:"¿Qué medicina y qué dosis?", ph:"Ej.: metformina 500 mg" },
+    condiciones:  { ask:"¿Cuál condición?", ph:"Ej.: presión alta" },
+    tratamientos: { ask:"¿Qué tratamiento y para cuándo?", ph:"Ej.: cirugía de rodilla en marzo" },
+    embarazo:     { ask:"¿Para cuándo más o menos?", ph:"Ej.: a mitad de año" }
+  };
   const EMBARAZO = `
     <fieldset class="q" data-req><legend>¿Alguien está embarazada o planea estarlo en 2027?</legend>
       <div class="chips stack">
@@ -522,14 +526,7 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
         <label class="chip"><input type="radio" name="salud.embarazo.respuesta" value="planea"><span>Planea embarazarse</span></label>
         <label class="chip"><input type="radio" name="salud.embarazo.respuesta" value="no"><span>No</span></label>
       </div><div class="err-msg">Elige una opción.</div>
-      <div class="reveal" data-when="salud.embarazo.respuesta=embarazada">
-        <div class="q" style="margin-bottom:12px"><label for="parto" style="font-weight:700;display:block;margin-bottom:8px">Fecha estimada de parto</label><input id="parto" type="hidden" name="salud.embarazo.fecha_parto" data-date required data-type="parto"><div class="err-msg">Escribe la fecha que te dio el médico. Aproximada está bien.</div></div>
-      </div>
-      <div class="reveal q" data-when="salud.embarazo.respuesta=embarazada,planea" data-reqtext style="margin-bottom:0">
-        <label style="font-weight:700;display:block;margin-bottom:8px">¿Quién? Si lo planean, ¿para cuándo más o menos?</label>
-        <textarea name="salud.embarazo.detalle" placeholder="Ej.: Yo — queremos buscarlo a mitad de año"></textarea>
-        <div class="err-msg">Cuéntame un poco aquí.</div>
-      </div>
+      <div class="reveal" data-when="salud.embarazo.respuesta=embarazada,planea"><div class="who q" data-hk="embarazo"></div></div>
     </fieldset>`;
 
   const $ = (s, r=document) => r.querySelector(s);
@@ -549,16 +546,17 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
         <label class="chip"><input type="radio" name="salud.${h.k}.respuesta" value="si"><span>Sí</span></label>
         <label class="chip"><input type="radio" name="salud.${h.k}.respuesta" value="no"><span>No</span></label>
       </div><div class="err-msg">Elige sí o no.</div>
+      ${h.pp ? `<div class="reveal" data-when="salud.${h.k}.respuesta=si"><div class="who q" data-hk="${h.k}"></div></div>` : `
       <div class="reveal q" data-when="salud.${h.k}.respuesta=si" data-reqtext style="margin-bottom:0">
         <label style="font-weight:700;display:block;margin-bottom:8px">${h.ask}</label>
         <textarea name="salud.${h.k}.detalle" placeholder="${h.ph}"></textarea>
         <div class="err-msg">Cuéntame un poco aquí.</div>
-        ${h.k === "condiciones" ? GRAV : ""}
-      </div>
+      </div>`}
     </fieldset>`).join("") + EMBARAZO;
 
   // ---------- Personas ----------
-  const newPerson = () => ({nombre:"",relacion: people.length ? "" : "titular",fecha_nacimiento:"",sexo:"",necesita_seguro:"si",tabaco:"",estatus:"",unidad_estatura:"ft",estatura_pies:"",estatura_pulgadas:"",estatura_cm:"",unidad_peso:"lb",peso:""});
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const newPerson = () => ({uid: uid(), nombre:"",relacion: people.length ? "" : "titular",fecha_nacimiento:"",sexo:"",necesita_seguro:"si",tabaco:"",estatus:"",unidad_estatura:"ft",estatura_pies:"",estatura_pulgadas:"",estatura_cm:"",unidad_peso:"lb",peso:""});
   const initials = n => (n||"").trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("") || "?";
   const ageOf = d => { if(!d) return null; const b=new Date(d+"T12:00"), t=new Date(); if(isNaN(b)) return null; let a=t.getFullYear()-b.getFullYear(); const m=t.getMonth()-b.getMonth(); if(m<0||(m===0&&t.getDate()<b.getDate())) a--; return a; };
 
@@ -759,6 +757,79 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   });
   form.addEventListener("input", e => { if (e.target.name) { if (e.target.closest(".reveal.inc")) updateIncome(); clearBad(e.target); saveDraft(); } });
 
+  // ---------- Salud por persona ----------
+  // saludPP[pregunta][uid] = { sel, detalle, gravedad, fecha_parto }
+  let saludPP = { medicamentos:{}, condiciones:{}, tratamientos:{}, embarazo:{} };
+  const ESC = t => String(t ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  function candidatos(k){
+    people.forEach(p => { p.uid ||= uid(); });
+    let c = people.filter(p => p.necesita_seguro === "si");
+    if (k === "embarazo") { const f = c.filter(p => p.sexo !== "M"); if (f.length) c = f; }
+    return c;
+  }
+  function renderWho(k){
+    const box = $(`.who[data-hk="${k}"]`); if (!box) return;
+    const c = candidatos(k), st = saludPP[k], uno = c.length === 1;
+    if (uno) { st[c[0].uid] = { ...(st[c[0].uid] || {}), sel: true }; }
+    const emb = k === "embarazo" ? val("salud.embarazo.respuesta") : "";
+    box.innerHTML = (uno ? "" : `<p class="who-l">¿Quién?</p><div class="chips">${c.map(p => `<label class="chip"><input type="checkbox" data-sel="${p.uid}" ${st[p.uid]?.sel ? "checked" : ""}><span>${ESC(p.nombre || "Persona")}</span></label>`).join("")}</div><div class="err-msg">Marca a quién le toca.</div>`)
+      + c.filter(p => st[p.uid]?.sel).map(p => {
+        const d = st[p.uid] || {};
+        let campos = "";
+        if (k === "embarazo" && emb === "embarazada") campos = `<div class="q pp-f"><label>Fecha estimada de parto</label><input type="hidden" id="parto_${p.uid}" data-pp="${k}" data-uid="${p.uid}" data-f="fecha_parto" data-date required data-type="parto" value="${ESC(d.fecha_parto)}"><div class="err-msg">Escribe la fecha que te dio el médico. Aproximada está bien.</div></div>`;
+        else campos = `<div class="q pp-f"><label>${PP[k].ask}</label><textarea data-pp="${k}" data-uid="${p.uid}" data-f="detalle" data-ppreq placeholder="${PP[k].ph}">${ESC(d.detalle)}</textarea><div class="err-msg">Cuéntame un poco aquí.</div></div>`;
+        if (k === "condiciones") campos += `<fieldset class="q pp-f" data-ppg><legend>¿Cómo está?</legend><div class="chips stack">
+            <label class="chip"><input type="radio" name="g_${p.uid}" data-pp="${k}" data-uid="${p.uid}" data-f="gravedad" value="controlada" ${d.gravedad === "controlada" ? "checked" : ""}><span>Controlada: presión o prediabetes</span></label>
+            <label class="chip"><input type="radio" name="g_${p.uid}" data-pp="${k}" data-uid="${p.uid}" data-f="gravedad" value="grave" ${d.gravedad === "grave" ? "checked" : ""}><span>Seria: diabetes (aunque esté controlada), cáncer, corazón o marcapasos, VIH</span></label>
+            <label class="chip"><input type="radio" name="g_${p.uid}" data-pp="${k}" data-uid="${p.uid}" data-f="gravedad" value="no_se" ${d.gravedad === "no_se" ? "checked" : ""}><span>No sé</span></label>
+          </div><div class="err-msg">Elige una opción.</div></fieldset>`;
+        return `<div class="pp">${uno ? "" : `<p class="pp-n">${ESC(p.nombre || "Persona")}</p>`}${campos}</div>`;
+      }).join("");
+    enhanceDates(box);
+  }
+  const renderAllWho = () => Object.keys(saludPP).forEach(renderWho);
+  $("#health").addEventListener("change", e => {
+    const el = e.target;
+    if (el.dataset.sel) { const k = el.closest(".who").dataset.hk; saludPP[k][el.dataset.sel] = { ...(saludPP[k][el.dataset.sel] || {}), sel: el.checked }; renderWho(k); clearBad(el); saveDraft(); }
+    if (el.name === "salud.embarazo.respuesta") renderWho("embarazo");
+  });
+  const ppInput = e => {
+    const el = e.target; if (!el.dataset.pp) return;
+    if (el.type === "radio" && !el.checked) return;
+    const o = saludPP[el.dataset.pp][el.dataset.uid] ||= { sel: true };
+    o[el.dataset.f] = el.value; clearBad(el); saveDraft();
+  };
+  $("#health").addEventListener("input", ppInput);
+  $("#health").addEventListener("change", ppInput);
+
+  // Arma la salud de cada persona y el resumen del grupo (el resumen mantiene los campos de antes para Nami)
+  function saludDe(salud){
+    const GR = { grave: 3, no_se: 2, controlada: 1 };
+    const nombreDe = u => people.find(p => p.uid === u)?.nombre || "";
+    const elegidos = k => candidatos(k).filter(p => saludPP[k][p.uid]?.sel).map(p => ({ uid: p.uid, nombre: p.nombre, ...saludPP[k][p.uid] }));
+    const porMiembro = {};
+    const add = (u, o) => porMiembro[u] = { ...(porMiembro[u] || {}), ...o };
+    ["medicamentos", "condiciones", "tratamientos"].forEach(k => {
+      const g = salud[k] || {};
+      if (g.respuesta !== "si") { salud[k] = { respuesta: g.respuesta || "no" }; return; }
+      const l = elegidos(k);
+      g.personas = l.map(x => ({ nombre: x.nombre, detalle: x.detalle || "", ...(k === "condiciones" ? { gravedad: x.gravedad || "no_se" } : {}) }));
+      g.detalle = l.map(x => `${x.nombre} — ${x.detalle || ""}`).join("; ");
+      if (k === "condiciones") g.gravedad = l.map(x => x.gravedad || "no_se").sort((a, b) => GR[b] - GR[a])[0] || "no_se";
+      l.forEach(x => add(x.uid, k === "medicamentos" ? { medicinas: x.detalle || "" } : k === "tratamientos" ? { tratamientos: x.detalle || "" } : { condicion: x.gravedad || "no_se", condicion_detalle: x.detalle || "" }));
+      salud[k] = g;
+    });
+    const e = salud.embarazo || {};
+    if (e.respuesta === "embarazada" || e.respuesta === "planea") {
+      const l = elegidos("embarazo");
+      e.personas = l.map(x => ({ nombre: x.nombre, estado: e.respuesta, fecha_parto: e.respuesta === "embarazada" ? (x.fecha_parto || "") : "", detalle: e.respuesta === "planea" ? (x.detalle || "") : "" }));
+      e.fecha_parto = e.personas.find(x => x.fecha_parto)?.fecha_parto || "";
+      e.detalle = l.map(x => `${x.nombre}${e.respuesta === "planea" ? " — " + (x.detalle || "") : ""}`).join("; ");
+      l.forEach(x => add(x.uid, { embarazo: e.respuesta, fecha_parto: e.respuesta === "embarazada" ? (x.fecha_parto || "") : "", embarazo_detalle: e.respuesta === "planea" ? (x.detalle || "") : "" }));
+    } else salud.embarazo = { respuesta: e.respuesta || "no" };
+    return porMiembro;
+  }
+
   // ---------- Validación ----------
   function clearBad(el){ const q = el.closest(".bad"); if(q) q.classList.remove("bad"); }
   function isVisible(el){ return !!(el.offsetParent || el.getClientRects().length); }
@@ -803,6 +874,13 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
       }
     });
     $$(".reveal.on[data-reqtext] textarea", sec).forEach(t => { if (!t.value.trim()) mark(t); });
+    $$(".who", sec).forEach(w => {
+      if (!isVisible(w)) return;
+      const k = w.dataset.hk;
+      if (!candidatos(k).some(p => saludPP[k][p.uid]?.sel)) { mark(w); return; }
+      $$("textarea[data-ppreq]", w).forEach(t => { if (!t.value.trim()) mark(t.closest(".q")); });
+      $$("fieldset[data-ppg]", w).forEach(fs => { if (!$$("input", fs).some(i => i.checked)) mark(fs); });
+    });
 
     if (n === 3) {
       $$(".person", sec).forEach(card => {
@@ -840,6 +918,7 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
       if (!people.length) { people.push(newPerson()); people[0].nombre = $("#nombre").value; people[0]._fromContact = true; }
       renderPeople();
     }
+    if (n === 5) { renderAllWho(); updateReveals(); }
     window.scrollTo({top:0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
     const h = $(`.step[data-step="${n}"] h2`); if (h) { h.tabIndex = -1; h.focus({preventScroll:true}); }
     saveDraft();
@@ -867,9 +946,15 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
     });
     out.contacto.telefono = out.contacto.telefono.replace(/\D/g,"");
     out.contacto.email = out.contacto.email.trim() || null;
+    const sp = saludDe(out.salud || (out.salud = {}));
     out.miembros = people.map(({_fromContact, ...p}, i) => ({
       ...p, relacion: i === 0 ? "titular" : p.relacion, edad: ageOf(p.fecha_nacimiento),
-      ...medidas(p), peso: undefined, unidad_estatura: undefined, unidad_peso: undefined
+      ...medidas(p), peso: undefined, unidad_estatura: undefined, unidad_peso: undefined, uid: undefined,
+      salud: p.necesita_seguro === "si" ? {
+        condicion: sp[p.uid]?.condicion || "ninguna", condicion_detalle: sp[p.uid]?.condicion_detalle || "",
+        medicinas: sp[p.uid]?.medicinas || "", tratamientos: sp[p.uid]?.tratamientos || "",
+        embarazo: sp[p.uid]?.embarazo || "no", fecha_parto: sp[p.uid]?.fecha_parto || "", embarazo_detalle: sp[p.uid]?.embarazo_detalle || ""
+      } : null
     }));
     if ($("#mcq").hidden) out.cobertura_actual.medicare_65 = "";
     if (out.hogar && out.hogar.ingreso_mensual === "") out.hogar.ingreso_mensual = null;
@@ -931,7 +1016,7 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
           if (el.type === "radio" || el.type === "checkbox") { if (el.checked) (fields[el.name] ??= []).push(el.value); }
           else fields[el.name] = el.value;
         });
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({fields, people, step: Math.min(step, TOTAL)}));
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({fields, people, saludPP, step: Math.min(step, TOTAL)}));
       } catch(_) {}
     }, 250);
   }
@@ -946,6 +1031,8 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
       });
       $$("input[data-date]", form).forEach(h => h._fill?.());
       people = Array.isArray(d.people) ? d.people : [];
+      people.forEach(p => { p.uid ||= uid(); });
+      if (d.saludPP) saludPP = { ...saludPP, ...d.saludPP };
       if (people.length) renderPeople();
       updateReveals();
       if (d.step > 1) go(d.step);
@@ -1037,6 +1124,16 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   "Peso": ["Weight", "Peso"], "pies y pulgadas": ["ft and in", "pés e polegadas"], "pulgadas": ["in", "polegadas"], "libras": ["pounds", "libras"],
   "Aproximado está bien.": ["An estimate is fine.", "Aproximado está bom."],
   "Escribe la estatura.": ["Enter the height.", "Escreva a altura."], "Escribe el peso aproximado.": ["Enter the approximate weight.", "Escreva o peso aproximado."],
+  "¿Qué medicina y qué dosis?": ["Which medication and what dose?", "Qual remédio e qual dose?"],
+  "¿Cuál condición?": ["Which condition?", "Qual condição?"],
+  "¿Qué tratamiento y para cuándo?": ["Which treatment and when?", "Qual tratamento e para quando?"],
+  "¿Para cuándo más o menos?": ["Roughly when?", "Para mais ou menos quando?"],
+  "¿Cómo está?": ["How is it?", "Como está?"],
+  "Marca a quién le toca.": ["Check who it applies to.", "Marque a quem se aplica."],
+  "Ej.: metformina 500 mg": ["E.g., metformin 500 mg", "Ex.: metformina 500 mg"],
+  "Ej.: presión alta": ["E.g., high blood pressure", "Ex.: pressão alta"],
+  "Ej.: cirugía de rodilla en marzo": ["E.g., knee surgery in March", "Ex.: cirurgia no joelho em março"],
+  "Ej.: a mitad de año": ["E.g., mid-year", "Ex.: no meio do ano"],
   "Día": ["Day", "Dia"], "Mes": ["Month", "Mês"], "Año": ["Year", "Ano"], "AAAA": ["YYYY", "AAAA"],
   // Paso 4
   "Hogar e ingresos": ["Household and income", "Casa e renda"],
@@ -1092,7 +1189,7 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   "Sí": ["Yes", "Sim"], "No": ["No", "Não"], "¿Quién?": ["Who?", "Quem?"],
   "¿Tienes cuenta en HealthCare.gov?": ["Do you have a HealthCare.gov account?", "Você tem conta no HealthCare.gov?"],
   "Salud": ["Health", "Saúde"],
-  "Contesta por todo el grupo. Si dices que sí, cuéntame de quién y qué.": ["Answer for the whole group. If you say yes, tell me who and what.", "Responda por todo o grupo. Se disser que sim, me conte quem e o quê."],
+  "Contesta por todo el grupo. Si dices que sí, marca a quién le toca.": ["Answer for the whole group. If you say yes, check who it applies to.", "Responda por todo o grupo. Se disser que sim, marque a quem se aplica."],
   "¿Hay médicos u hospitales que quieran conservar?": ["Are there doctors or hospitals you want to keep?", "Há médicos ou hospitais que vocês querem manter?"],
   "Elige sí o no.": ["Choose yes or no.", "Escolha sim ou não."],
   "¿Cuáles? Nombre del médico o clínica y ciudad": ["Which ones? Doctor or clinic name and city", "Quais? Nome do médico ou clínica e cidade"],
