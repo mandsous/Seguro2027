@@ -373,6 +373,14 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
     <h2 style="font-size:28px;margin:34px 0 8px">Salud</h2>
     <p class="lead">Contesta por todo el grupo. Si dices que sí, marca a quién le toca.</p>
     <div id="health"></div>
+    <fieldset class="q" data-req>
+      <legend>¿Cada cuánto van al médico?</legend>
+      <div class="chips">
+        <label class="chip"><input type="radio" name="salud.uso_medico" value="frecuente"><span>Seguido</span></label>
+        <label class="chip"><input type="radio" name="salud.uso_medico" value="poco"><span>Una o dos veces al año</span></label>
+        <label class="chip"><input type="radio" name="salud.uso_medico" value="nunca"><span>Casi nunca</span></label>
+      </div><div class="err-msg">Elige una opción.</div>
+    </fieldset>
   </section>
 
   <!-- ============ 6. EXTRAS Y ENVIAR ============ -->
@@ -1189,6 +1197,8 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   "Sí": ["Yes", "Sim"], "No": ["No", "Não"], "¿Quién?": ["Who?", "Quem?"],
   "¿Tienes cuenta en HealthCare.gov?": ["Do you have a HealthCare.gov account?", "Você tem conta no HealthCare.gov?"],
   "Salud": ["Health", "Saúde"],
+  "¿Cada cuánto van al médico?": ["How often do you go to the doctor?", "Com que frequência vão ao médico?"],
+  "Seguido": ["Often", "Com frequência"], "Una o dos veces al año": ["Once or twice a year", "Uma ou duas vezes por ano"], "Casi nunca": ["Almost never", "Quase nunca"],
   "Contesta por todo el grupo. Si dices que sí, marca a quién le toca.": ["Answer for the whole group. If you say yes, check who it applies to.", "Responda por todo o grupo. Se disser que sim, marque a quem se aplica."],
   "¿Hay médicos u hospitales que quieran conservar?": ["Are there doctors or hospitals you want to keep?", "Há médicos ou hospitais que vocês querem manter?"],
   "Elige sí o no.": ["Choose yes or no.", "Escolha sim ou não."],
