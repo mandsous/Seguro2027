@@ -68,6 +68,18 @@ main{max-width:620px;margin:0 auto;padding:26px 16px 120px}
 .hero h1{font-size:clamp(38px,11vw,58px);font-weight:800;max-width:11ch}
 .hero p{margin:14px 0 0;max-width:40ch;opacity:.9}
 .hero .yr{display:block;font:800 clamp(110px,34vw,190px)/.82 "Bricolage Grotesque";color:var(--mango);letter-spacing:-.055em;margin:6px 0 4px -4px}
+.ad{margin:-26px -16px 26px;padding:44px 20px 30px;background:#0B0F12;color:#fff;min-height:58dvh;display:flex;flex-direction:column;justify-content:center}
+.ad.azul{background:#0B2A5B}
+.ad h1{font:800 clamp(34px,10vw,54px)/1.05 "Bricolage Grotesque";letter-spacing:-.02em;margin:0;max-width:14ch}
+.ad h1 span{display:block}
+.ad h1 .hl{color:var(--mango)}
+.ad p{margin:18px 0 0;max-width:36ch;opacity:.85;font-size:17px}
+.ad .acts{display:grid;gap:10px;margin-top:26px;max-width:420px}
+.ad .acts a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border-radius:14px;font-weight:700;font-size:17px;text-decoration:none}
+.ad .acts .a1{background:var(--mango);color:#12303A}
+.ad .acts .a2{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55)}
+.wa-line{margin:-12px 0 22px;font-size:15px;color:var(--muted)}
+.wa-line a{color:var(--ok);font-weight:700}
 .hero .facts{display:flex;gap:8px;margin-top:20px;font-size:14px;flex-wrap:wrap}
 .hero .facts span{border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 12px}
 
@@ -209,8 +221,9 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
       <p>Cuéntame de tu familia en unos 8 minutos. Con esto te preparo las opciones que te convienen, sin tener que repetirlo todo por teléfono.</p>
       <div class="facts"><span>No pedimos Seguro Social</span><span>Sin costo</span></div>
     </div>
-    <h2>¿Cómo te contacto?</h2>
+    <h2 id="contactoH">¿Cómo te contacto?</h2>
     <p class="lead">Solo para enviarte tus opciones. No compartimos tus datos.</p>
+    <p class="wa-line">¿Prefieres hablar primero? <a href="https://wa.me/13057246841" data-wa target="_blank" rel="noopener">Escríbeme por WhatsApp</a></p>
 
     <div class="q"><label for="nombre">Nombre y apellido</label><input id="nombre" name="contacto.nombre" type="text" autocomplete="name" required><div class="err-msg">Escribe tu nombre y apellido.</div></div>
     <div class="q"><label for="tel">Teléfono</label><input id="tel" name="contacto.telefono" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(407) 555-0123" required data-type="phone"><div class="err-msg">Escribe un teléfono de 10 números.</div></div>
@@ -910,8 +923,48 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   // Si nadie que necesita seguro tiene estatus, no se preguntan impuestos ni ingresos (van directo a planes privados y complementarios).
   const sinACA = () => { const need = people.filter(p => p.necesita_seguro === "si"); return need.length > 0 && need.every(p => p.estatus === "ninguno"); };
   const flow = () => sinACA() ? [1,2,3,5,6] : [1,2,3,4,5,6];
+  // ---------- Anuncios y conteo de visitas ----------
+  // ?a=<anuncio> muestra la pantalla negra del anuncio arriba del formulario; cada visita cuenta en visitas_oe
+  const QS = new URLSearchParams(location.search);
+  const ANUNCIOS = {
+    riesgo:   { l: ["Un accidente no avisa.", "Tu bolsillo sí lo siente."] },
+    tiempos:  { l: ["Vienen tiempos difíciles.", "Que una cuenta de hospital no sea uno de ellos."], azul: true },
+    hospital: { l: ["Si mañana te hospitalizan,", "¿quién paga?"] },
+    proteccion: { l: ["El seguro no es un gasto.", "Es lo que protege todo lo demás."], azul: true }
+  };
+  const AD = QS.get("a") || "";
+  const anuncio = (AD || QS.get("utm_content") || QS.get("utm_campaign") || "").slice(0, 60) || null;
+  const origen = (QS.get("utm_source") || (document.referrer ? new URL(document.referrer).hostname : "")).slice(0, 60) || null;
+  if (ANUNCIOS[AD]) {
+    const a = ANUNCIOS[AD], el = document.createElement("div");
+    el.className = "ad" + (a.azul ? " azul" : "");
+    el.innerHTML = `<h1>${a.l.map((t, i) => `<span${i === a.l.length - 1 ? ' class="hl"' : ""}>${t}</span>`).join("")}</h1>
+      <p>Te preparo tus opciones de seguro para 2027, sin costo. Llena el formulario aquí abajo o escríbeme directo.</p>
+      <div class="acts"><a href="#contactoH" class="a1" data-llenar>Llenar el formulario</a><a href="https://wa.me/13057246841" class="a2" data-wa target="_blank" rel="noopener">Escribirme por WhatsApp</a></div>`;
+    const hero = $(".hero", form); hero.replaceWith(el);
+    el.querySelector("[data-llenar]").addEventListener("click", e => { e.preventDefault(); $("#contactoH").scrollIntoView({ behavior: "smooth" }); setTimeout(() => $("#nombre").focus({ preventScroll: true }), 400); });
+  }
+  let SESION = null;
+  try { SESION = sessionStorage.getItem("oe2027_sesion"); if (!SESION) { SESION = crypto.randomUUID(); sessionStorage.setItem("oe2027_sesion", SESION); } } catch(_) { SESION = crypto.randomUUID?.() || null; }
+  let pasoMax = 0;
+  function contar(evento, paso){
+    if (!SESION || /^(localhost|127\.|file)/.test(location.hostname || "file")) return;
+    try { fetch(`${SUPABASE_URL}/rest/v1/visitas_oe`, { method: "POST", keepalive: true,
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ sesion: SESION, evento, paso: paso ?? null, anuncio, origen, idioma: document.documentElement.lang.slice(0, 5) }) }).catch(() => {}); } catch(_) {}
+  }
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-wa]"); if (!a) return;
+    const L = document.documentElement.lang;
+    const txt = L === "en" ? "Hi Manuel, I saw your ad and want help with my health insurance for 2027." : L === "pt" ? "Olá Manuel, vi seu anúncio e quero ajuda com meu plano de saúde para 2027." : "Hola Manuel, vi tu anuncio y quiero ayuda con mi seguro de salud para 2027.";
+    a.href = "https://wa.me/13057246841?text=" + encodeURIComponent(txt);
+    contar("whatsapp", step);
+  });
+  contar("abrio", 1); pasoMax = 1;
+
   function go(n){
     step = n;
+    if (n <= TOTAL && n > pasoMax) { contar(pasoMax ? "paso" : "abrio", n); pasoMax = n; }
     $$(".step").forEach(s => s.classList.toggle("on", +s.dataset.step === n));
     const done = n > TOTAL, f = flow(), idx = f.indexOf(n);
     $("#stepTxt").textContent = done ? "Enviado" : `Paso ${idx+1} de ${f.length}`;
@@ -995,6 +1048,7 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
         body: JSON.stringify(row)
       });
       if (!r.ok) throw new Error(await r.text());
+      contar("enviado", TOTAL);
       try { localStorage.removeItem(DRAFT_KEY); } catch(_) {}
       const first = d.contacto.nombre.trim().split(/\s+/)[0];
       $("#doneH").textContent = `Listo, ${first}. Ya lo tengo.`;
@@ -1197,6 +1251,13 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   "Sí": ["Yes", "Sim"], "No": ["No", "Não"], "¿Quién?": ["Who?", "Quem?"],
   "¿Tienes cuenta en HealthCare.gov?": ["Do you have a HealthCare.gov account?", "Você tem conta no HealthCare.gov?"],
   "Salud": ["Health", "Saúde"],
+  "¿Prefieres hablar primero?": ["Prefer to talk first?", "Prefere conversar primeiro?"], "Escríbeme por WhatsApp": ["Message me on WhatsApp", "Me escreva no WhatsApp"],
+  "Llenar el formulario": ["Fill out the form", "Preencher o formulário"], "Escribirme por WhatsApp": ["Message me on WhatsApp", "Me escrever no WhatsApp"],
+  "Te preparo tus opciones de seguro para 2027, sin costo. Llena el formulario aquí abajo o escríbeme directo.": ["I'll prepare your 2027 insurance options at no cost. Fill out the form below or message me directly.", "Preparo suas opções de plano para 2027, sem custo. Preencha o formulário abaixo ou me escreva direto."],
+  "Un accidente no avisa.": ["Accidents don't warn you.", "Um acidente não avisa."], "Tu bolsillo sí lo siente.": ["Your wallet feels it.", "O seu bolso sente."],
+  "Vienen tiempos difíciles.": ["Hard times are coming.", "Vêm tempos difíceis."], "Que una cuenta de hospital no sea uno de ellos.": ["Don't let a hospital bill be one of them.", "Que uma conta de hospital não seja um deles."],
+  "Si mañana te hospitalizan,": ["If you end up in the hospital tomorrow,", "Se amanhã você for internado,"], "¿quién paga?": ["who pays?", "quem paga?"],
+  "El seguro no es un gasto.": ["Insurance isn't an expense.", "O seguro não é um gasto."], "Es lo que protege todo lo demás.": ["It's what protects everything else.", "É o que protege todo o resto."],
   "¿Cada cuánto van al médico?": ["How often do you go to the doctor?", "Com que frequência vão ao médico?"],
   "Seguido": ["Often", "Com frequência"], "Una o dos veces al año": ["Once or twice a year", "Uma ou duas vezes por ano"], "Casi nunca": ["Almost never", "Quase nunca"],
   "Contesta por todo el grupo. Si dices que sí, marca a quién le toca.": ["Answer for the whole group. If you say yes, check who it applies to.", "Responda por todo o grupo. Se disser que sim, marque a quem se aplica."],
