@@ -70,6 +70,7 @@ main{max-width:620px;margin:0 auto;padding:26px 16px 120px}
 .hero .yr{display:block;font:800 clamp(110px,34vw,190px)/.82 "Bricolage Grotesque";color:var(--mango);letter-spacing:-.055em;margin:6px 0 4px -4px}
 .ad{margin:-26px -16px 26px;padding:44px 20px 30px;background:#0B0F12;color:#fff;min-height:58dvh;display:flex;flex-direction:column;justify-content:center}
 .ad.azul{background:#0B2A5B}
+.ad.verde{background:#0D3B3B}
 .ad h1{font:800 clamp(34px,10vw,54px)/1.05 "Bricolage Grotesque";letter-spacing:-.02em;margin:0;max-width:14ch}
 .ad h1 span{display:block}
 .ad h1 .hl{color:var(--mango)}
@@ -930,14 +931,17 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
     riesgo:   { l: ["Un accidente no avisa.", "Tu bolsillo sí lo siente."] },
     tiempos:  { l: ["Vienen tiempos difíciles.", "Que una cuenta de hospital no sea uno de ellos."], azul: true },
     hospital: { l: ["Si mañana te hospitalizan,", "¿quién paga?"] },
-    proteccion: { l: ["El seguro no es un gasto.", "Es lo que protege todo lo demás."], azul: true }
+    proteccion: { l: ["El seguro no es un gasto.", "Es lo que protege todo lo demás."], azul: true },
+    listo:    { l: ["¿Ya tienes tu seguro para 2027?", "Elegirlo puede ser fácil."] },
+    familia:  { l: ["Trabajas duro por tu familia.", "Que tu seguro también trabaje."], verde: true },
+    cubre:    { l: ["Tu seguro 2027", "puede cubrir más de lo que crees."] }
   };
   const AD = QS.get("a") || "";
   const anuncio = (AD || QS.get("utm_content") || QS.get("utm_campaign") || "").slice(0, 60) || null;
   const origen = (QS.get("utm_source") || (document.referrer ? new URL(document.referrer).hostname : "")).slice(0, 60) || null;
   if (ANUNCIOS[AD]) {
     const a = ANUNCIOS[AD], el = document.createElement("div");
-    el.className = "ad" + (a.azul ? " azul" : "");
+    el.className = "ad" + (a.azul ? " azul" : "") + (a.verde ? " verde" : "");
     el.innerHTML = `<h1>${a.l.map((t, i) => `<span${i === a.l.length - 1 ? ' class="hl"' : ""}>${t}</span>`).join("")}</h1>
       <p>Te preparo tus opciones de seguro para 2027, sin costo. Llena el formulario aquí abajo o escríbeme directo.</p>
       <div class="acts"><a href="#contactoH" class="a1" data-llenar>Llenar el formulario</a><a href="https://wa.me/13057246841" class="a2" data-wa target="_blank" rel="noopener">Escribirme por WhatsApp</a></div>`;
@@ -1258,6 +1262,9 @@ small.legal{display:block;font-size:13.5px;color:var(--muted);line-height:1.5;ma
   "Vienen tiempos difíciles.": ["Hard times are coming.", "Vêm tempos difíceis."], "Que una cuenta de hospital no sea uno de ellos.": ["Don't let a hospital bill be one of them.", "Que uma conta de hospital não seja um deles."],
   "Si mañana te hospitalizan,": ["If you end up in the hospital tomorrow,", "Se amanhã você for internado,"], "¿quién paga?": ["who pays?", "quem paga?"],
   "El seguro no es un gasto.": ["Insurance isn't an expense.", "O seguro não é um gasto."], "Es lo que protege todo lo demás.": ["It's what protects everything else.", "É o que protege todo o resto."],
+  "¿Ya tienes tu seguro para 2027?": ["Do you have your 2027 insurance yet?", "Você já tem seu plano para 2027?"], "Elegirlo puede ser fácil.": ["Choosing it can be easy.", "Escolher pode ser fácil."],
+  "Trabajas duro por tu familia.": ["You work hard for your family.", "Você trabalha duro pela sua família."], "Que tu seguro también trabaje.": ["Let your insurance work hard too.", "Que seu seguro também trabalhe."],
+  "Tu seguro 2027": ["Your 2027 insurance", "Seu plano 2027"], "puede cubrir más de lo que crees.": ["can cover more than you think.", "pode cobrir mais do que você imagina."],
   "¿Cada cuánto van al médico?": ["How often do you go to the doctor?", "Com que frequência vão ao médico?"],
   "Seguido": ["Often", "Com frequência"], "Una o dos veces al año": ["Once or twice a year", "Uma ou duas vezes por ano"], "Casi nunca": ["Almost never", "Quase nunca"],
   "Contesta por todo el grupo. Si dices que sí, marca a quién le toca.": ["Answer for the whole group. If you say yes, check who it applies to.", "Responda por todo o grupo. Se disser que sim, marque a quem se aplica."],
